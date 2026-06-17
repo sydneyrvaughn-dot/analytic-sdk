@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Analytics Pipeline: Hybrid SDK & Inspector
 
-## Getting Started
+This project implements a "Fast Lane, Safe Destination" analytics architecture. It bridges the gap between developer velocity and data integrity by combining static TypeScript enforcement with robust server-side runtime validation.
 
-First, run the development server:
+## Architecture Design
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+### 1. Hybrid Type Enforcement
+* **Compile-Time (Developer UX):** Uses a "Loosely Strict" TypeScript pattern (`string & {}`). Developers get autocomplete for known events but retain the ability to track experimental events without compiler errors.
+* **Run-Time (Data Integrity):** Every event is parsed against its schema via **Zod** at the server boundary. We guarantee that data landing in the Warehouse is 100% compliant.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Zero-Configuration DOM Context
+We use the **HTML Data Attribute Pattern**:
+* The SDK uses an event delegation listener to crawl the DOM.
+* It automatically captures context from `data-analytics-location` and `data-analytics-label` attributes.
+* *Benefit:* Business logic stays clean, and tracking context is enriched at the infrastructure level.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. "Dead Letter Queue" (DLQ) Strategy
+We use an "always-accepting" gateway pattern:
+* Every event returns `200 OK` to ensure no data is dropped.
+* **Valid events** are routed to the Production Warehouse.
+* **Invalid/Unknown events** are routed to a Dead Letter Queue with schema validation errors and full debugging context.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 4. Diagnostic Ergonomics
+The built-in Inspector includes:
+* **Session Isolation:** Filter the stream by `session_id` to trace user journeys.
+* **Structured Filtering:** Status-based toggling (`all`, `valid`, `invalid`, `unknown`).
+* **Visual Diffing:** Clear feedback on why a payload failed schema validation.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+![Analytics Pipeline Diagram](https://your-diagram-url.com/pipeline-flow.png)
